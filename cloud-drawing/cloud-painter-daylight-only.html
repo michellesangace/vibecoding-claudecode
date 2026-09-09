@@ -1,0 +1,657 @@
+<title>Cloud Painter (Daylight)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,450;9..144,600&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+  :root {
+    --zenith: #2f6bab;
+    --sky-mid: #6fa8cf;
+    --horizon: #dcedf3;
+    --cloud: #ffffff;
+    --cloud-shade: #7e97b3;
+    --sun: #ffcb69;
+    --sun-glow: rgba(255, 203, 105, 0.55);
+    --ink: #16283c;
+    --ink-soft: #3c5468;
+    --chrome-bg: rgba(255, 255, 255, 0.66);
+    --chrome-border: rgba(255, 255, 255, 0.85);
+    --chrome-shadow: rgba(23, 55, 87, 0.18);
+    --hint-bg: rgba(22, 40, 60, 0.72);
+    --hint-ink: #f4f8fb;
+    --track-bg: #b9d3e4;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --zenith: #060b16;
+      --sky-mid: #16233b;
+      --horizon: #2c4265;
+      --cloud: #e9edf6;
+      --cloud-shade: #445b7c;
+      --sun: #dfe6f4;
+      --sun-glow: rgba(223, 230, 244, 0.35);
+      --ink: #eef2fa;
+      --ink-soft: #b6c3d6;
+      --chrome-bg: rgba(15, 23, 40, 0.6);
+      --chrome-border: rgba(233, 237, 246, 0.22);
+      --chrome-shadow: rgba(0, 0, 0, 0.45);
+      --hint-bg: rgba(233, 237, 246, 0.92);
+      --hint-ink: #16283c;
+      --track-bg: #2c4265;
+    }
+  }
+  :root[data-theme="dark"] {
+    --zenith: #060b16;
+    --sky-mid: #16233b;
+    --horizon: #2c4265;
+    --cloud: #e9edf6;
+    --cloud-shade: #445b7c;
+    --sun: #dfe6f4;
+    --sun-glow: rgba(223, 230, 244, 0.35);
+    --ink: #eef2fa;
+    --ink-soft: #b6c3d6;
+    --chrome-bg: rgba(15, 23, 40, 0.6);
+    --chrome-border: rgba(233, 237, 246, 0.22);
+    --chrome-shadow: rgba(0, 0, 0, 0.45);
+    --hint-bg: rgba(233, 237, 246, 0.92);
+    --hint-ink: #16283c;
+    --track-bg: #2c4265;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--zenith);
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  #sky {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(to bottom, var(--zenith) 0%, var(--sky-mid) 45%, var(--horizon) 100%);
+    overflow: hidden;
+  }
+  #sun {
+    position: absolute;
+    top: 9%;
+    right: 11%;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, color-mix(in srgb, var(--sun) 70%, white), var(--sun) 70%);
+    box-shadow: 0 0 70px 22px var(--sun-glow);
+  }
+  .ambient-cloud {
+    position: absolute;
+    background: color-mix(in srgb, var(--cloud) 60%, transparent);
+    border-radius: 50%;
+    filter: blur(2px);
+    animation: drift linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ambient-cloud { animation: none; }
+  }
+  @keyframes drift {
+    from { transform: translateX(-22vw); }
+    to   { transform: translateX(122vw); }
+  }
+
+  #art {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  #cursor {
+    position: fixed;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--cloud) 90%, transparent);
+    background: color-mix(in srgb, var(--cloud) 18%, transparent);
+    pointer-events: none;
+    transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    z-index: 50;
+    display: none;
+  }
+  #cursor.drawing {
+    background: color-mix(in srgb, var(--sun) 55%, transparent);
+    border-color: var(--sun);
+    transform: scale(1.25);
+  }
+
+  #camWrap {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    width: 168px;
+    height: 126px;
+    border-radius: 20px 22px 18px 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 28px var(--chrome-shadow);
+    border: 2px solid var(--chrome-border);
+    background: #0006;
+    z-index: 60;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  #camWrap.active { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  #cam { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  #handDot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: var(--sun);
+    box-shadow: 0 0 8px 2px var(--sun-glow);
+    display: none;
+  }
+
+  #toolbar {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: var(--chrome-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: 10px 20px;
+    border-radius: 30px 34px 26px 32px;
+    box-shadow: 0 12px 34px var(--chrome-shadow), 0 2px 0 var(--chrome-border) inset;
+    z-index: 70;
+    max-width: calc(100vw - 32px);
+  }
+
+  #wordmark {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 14px;
+    border-right: 1px solid var(--chrome-border);
+    margin-right: -2px;
+  }
+  #wordmark span {
+    font-family: 'Fraunces', Georgia, serif;
+    font-optical-sizing: auto;
+    font-weight: 600;
+    font-size: 18px;
+    color: var(--ink);
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .field label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 88px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--track-bg);
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--cloud);
+    border: 2px solid var(--chrome-shadow);
+    box-shadow: 0 2px 6px var(--chrome-shadow);
+    cursor: pointer;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--cloud);
+    border: 2px solid var(--chrome-shadow);
+    box-shadow: 0 2px 6px var(--chrome-shadow);
+    cursor: pointer;
+  }
+
+  button.tool {
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s;
+  }
+  button.tool:hover { background: var(--chrome-border); }
+  button.tool:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
+  button.tool.primary {
+    background: var(--ink);
+    color: var(--horizon);
+  }
+  button.tool.primary:hover { background: var(--ink-soft); }
+  button.tool.active {
+    background: var(--sun);
+    color: var(--ink);
+  }
+  button.tool svg { flex-shrink: 0; }
+
+  #hint {
+    position: fixed;
+    top: 82px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--hint-bg);
+    color: var(--hint-ink);
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 1;
+    transition: opacity 0.6s;
+    white-space: nowrap;
+  }
+  #hint.dim { opacity: 0; }
+
+  @media (max-width: 640px) {
+    #toolbar { gap: 10px; padding: 8px 14px; border-radius: 24px; }
+    #wordmark span { display: none; }
+    .field label { display: none; }
+    input[type=range] { width: 64px; }
+    button.tool span.label { display: none; }
+  }
+</style>
+
+<div id="sky">
+  <div id="sun"></div>
+</div>
+
+<canvas id="art"></canvas>
+<div id="cursor"></div>
+
+<div id="camWrap">
+  <video id="cam" autoplay playsinline muted></video>
+  <div id="handDot"></div>
+</div>
+
+<div id="toolbar">
+  <div id="wordmark">
+    <svg width="30" height="20" viewBox="0 0 30 20" aria-hidden="true">
+      <circle cx="10" cy="12" r="7" fill="var(--cloud)"/>
+      <circle cx="18" cy="9" r="9" fill="var(--cloud)"/>
+      <circle cx="24" cy="13" r="6" fill="var(--cloud)"/>
+    </svg>
+    <span>Cloud Painter</span>
+  </div>
+  <div class="field">
+    <label for="brushSize">Brush</label>
+    <input id="brushSize" type="range" min="14" max="70" value="34">
+  </div>
+  <button class="tool" id="clearBtn" title="Clear sky">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+    <span class="label">Clear</span>
+  </button>
+  <button class="tool" id="saveBtn" title="Save as PNG">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m0 0l-4.5-4.5M12 16l4.5-4.5"/><path d="M4 18v2a1 1 0 001 1h14a1 1 0 001-1v-2"/></svg>
+    <span class="label">Save</span>
+  </button>
+  <button class="tool primary" id="trackBtn" title="Paint with your hand via webcam">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 012-2h2l1-2h6l1 2h2a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V8z"/><circle cx="12" cy="12.5" r="3.4"/></svg>
+    <span class="label">Track my hand</span>
+  </button>
+</div>
+
+<div id="hint">
+  <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><circle cx="7" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="13" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  <span id="hintText">Click and drag to paint clouds — or turn on hand tracking above</span>
+</div>
+
+<script type="module">
+import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const artCanvas = document.getElementById('art');
+const artCtx = artCanvas.getContext('2d');
+const cursor = document.getElementById('cursor');
+const video = document.getElementById('cam');
+const camWrap = document.getElementById('camWrap');
+const handDot = document.getElementById('handDot');
+const brushSizeInput = document.getElementById('brushSize');
+const trackBtn = document.getElementById('trackBtn');
+const hint = document.getElementById('hint');
+const hintText = document.getElementById('hintText');
+
+function resizeCanvas() {
+  const hadContent = artCanvas.width > 0 && artCanvas.height > 0;
+  let prev;
+  if (hadContent) {
+    prev = document.createElement('canvas');
+    prev.width = artCanvas.width;
+    prev.height = artCanvas.height;
+    prev.getContext('2d').drawImage(artCanvas, 0, 0);
+  }
+  artCanvas.width = window.innerWidth;
+  artCanvas.height = window.innerHeight;
+  if (hadContent) artCtx.drawImage(prev, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function spawnAmbientClouds() {
+  const sky = document.getElementById('sky');
+  for (let i = 0; i < 6; i++) {
+    const c = document.createElement('div');
+    c.className = 'ambient-cloud';
+    const size = 60 + Math.random() * 100;
+    c.style.width = size + 'px';
+    c.style.height = size * 0.5 + 'px';
+    c.style.top = (5 + Math.random() * 55) + '%';
+    c.style.animationDuration = (60 + Math.random() * 60) + 's';
+    c.style.animationDelay = (-Math.random() * 60) + 's';
+    sky.appendChild(c);
+  }
+}
+spawnAmbientClouds();
+
+let brushRadius = parseInt(brushSizeInput.value, 10);
+brushSizeInput.addEventListener('input', () => { brushRadius = parseInt(brushSizeInput.value, 10); });
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function stampCloud(x, y) {
+  const cloudColor = cssVar('--cloud') || '255,255,255';
+  const rgb = hexToRgb(cloudColor);
+  const puffs = 4 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < puffs; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = Math.random() * brushRadius * 0.5;
+    const px = x + Math.cos(angle) * dist;
+    const py = y + Math.sin(angle) * dist * 0.6;
+    const r = brushRadius * (0.55 + Math.random() * 0.6);
+    const grad = artCtx.createRadialGradient(px, py, 0, px, py, r);
+    grad.addColorStop(0, `rgba(${rgb},0.92)`);
+    grad.addColorStop(0.6, `rgba(${rgb},0.5)`);
+    grad.addColorStop(1, `rgba(${rgb},0)`);
+    artCtx.fillStyle = grad;
+    artCtx.beginPath();
+    artCtx.arc(px, py, r, 0, Math.PI * 2);
+    artCtx.fill();
+  }
+  const shadow = artCtx.createRadialGradient(x, y + brushRadius * 0.35, 0, x, y + brushRadius * 0.35, brushRadius * 0.9);
+  shadow.addColorStop(0, 'rgba(100,120,145,0.14)');
+  shadow.addColorStop(1, 'rgba(100,120,145,0)');
+  artCtx.fillStyle = shadow;
+  artCtx.beginPath();
+  artCtx.arc(x, y + brushRadius * 0.35, brushRadius * 0.9, 0, Math.PI * 2);
+  artCtx.fill();
+}
+
+function hexToRgb(hex) {
+  hex = hex.replace('#', '');
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  const num = parseInt(hex, 16);
+  return `${(num >> 16) & 255},${(num >> 8) & 255},${num & 255}`;
+}
+
+function setCursor(x, y, visible, drawingNow) {
+  cursor.style.display = visible ? 'block' : 'none';
+  cursor.style.left = x + 'px';
+  cursor.style.top = y + 'px';
+  const d = brushRadius * 0.8;
+  cursor.style.width = cursor.style.height = d + 'px';
+  cursor.style.marginLeft = -(d / 2) + 'px';
+  cursor.style.marginTop = -(d / 2) + 'px';
+  cursor.classList.toggle('drawing', !!drawingNow);
+}
+
+function drawLineOfPuffs(x0, y0, x1, y1) {
+  const dist = Math.hypot(x1 - x0, y1 - y0);
+  const steps = Math.max(1, Math.floor(dist / (brushRadius * 0.35)));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    stampCloud(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+  }
+}
+
+// seed a couple of clouds already drifting in so the sky isn't empty at rest
+resizeCanvas();
+stampCloud(artCanvas.width * 0.24, artCanvas.height * 0.28);
+stampCloud(artCanvas.width * 0.6, artCanvas.height * 0.4);
+
+let pointerDown = false;
+let lastPointerPos = null;
+let hasDrawn = false;
+
+function dismissHint() {
+  if (!hasDrawn) { hasDrawn = true; hint.classList.add('dim'); }
+}
+
+function pointerPos(e) {
+  if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  return { x: e.clientX, y: e.clientY };
+}
+
+artCanvas.addEventListener('pointerdown', (e) => {
+  pointerDown = true;
+  const p = pointerPos(e);
+  lastPointerPos = p;
+  stampCloud(p.x, p.y);
+  setCursor(p.x, p.y, true, true);
+  dismissHint();
+});
+window.addEventListener('pointermove', (e) => {
+  const p = pointerPos(e);
+  if (pointerDown) {
+    drawLineOfPuffs(lastPointerPos.x, lastPointerPos.y, p.x, p.y);
+    lastPointerPos = p;
+  }
+  if (!handTrackingActive) setCursor(p.x, p.y, true, pointerDown);
+});
+window.addEventListener('pointerup', () => {
+  pointerDown = false;
+  if (!handTrackingActive) setCursor(0, 0, false, false);
+});
+
+setTimeout(() => hint.classList.add('dim'), 7000);
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  artCtx.clearRect(0, 0, artCanvas.width, artCanvas.height);
+});
+
+let downloadsCap = null;
+if (window.claude && window.claude.use) {
+  window.claude.use('downloads').then(cap => { downloadsCap = cap; }).catch(() => {});
+}
+
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const out = document.createElement('canvas');
+  out.width = artCanvas.width;
+  out.height = artCanvas.height;
+  const octx = out.getContext('2d');
+  const grad = octx.createLinearGradient(0, 0, 0, out.height);
+  grad.addColorStop(0, cssVar('--zenith'));
+  grad.addColorStop(0.45, cssVar('--sky-mid'));
+  grad.addColorStop(1, cssVar('--horizon'));
+  octx.fillStyle = grad;
+  octx.fillRect(0, 0, out.width, out.height);
+  octx.drawImage(artCanvas, 0, 0);
+
+  out.toBlob(async (blob) => {
+    if (!blob) return;
+    if (!downloadsCap) {
+      showHint("Saving isn't available in this view — try opening the standalone app to save");
+      return;
+    }
+    try {
+      await downloadsCap.save({ filename: 'my-clouds.png', data: blob });
+    } catch (err) {
+      if (!err || err.code !== 'declined') showHint("Couldn't save the image here");
+    }
+  }, 'image/png');
+});
+
+// ---------- hand tracking (progressive enhancement; falls back to pointer drawing) ----------
+let handTrackingActive = false;
+let handLandmarker = null;
+let currentStream = null;
+let smoothedX = null, smoothedY = null;
+let wasPinching = false;
+let lastHandPos = null;
+const SMOOTHING = 0.45;
+
+function withTimeout(promise, ms, message) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))
+  ]);
+}
+
+function setTrackBtnState(state) {
+  if (state === 'loading') {
+    trackBtn.classList.remove('active');
+    trackBtn.querySelector('.label').textContent = 'Connecting…';
+    trackBtn.disabled = true;
+  } else if (state === 'active') {
+    trackBtn.classList.add('active');
+    trackBtn.classList.remove('primary');
+    trackBtn.querySelector('.label').textContent = 'Stop tracking';
+    trackBtn.disabled = false;
+  } else {
+    trackBtn.classList.remove('active');
+    trackBtn.classList.add('primary');
+    trackBtn.querySelector('.label').textContent = 'Track my hand';
+    trackBtn.disabled = false;
+  }
+}
+
+function showHint(msg) {
+  hintText.textContent = msg;
+  hint.classList.remove('dim');
+  hasDrawn = false;
+  setTimeout(() => { if (!pointerDown) hint.classList.add('dim'); }, 6000);
+}
+
+async function startHandTracking() {
+  setTrackBtnState('loading');
+  showHint('Asking for camera access…');
+  try {
+    currentStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    video.srcObject = currentStream;
+    await video.play();
+
+    showHint('Loading hand-tracking model…');
+    const vision = await withTimeout(
+      FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"),
+      12000, 'timeout'
+    );
+    handLandmarker = await withTimeout(
+      HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numHands: 1
+      }),
+      12000, 'timeout'
+    );
+
+    handTrackingActive = true;
+    camWrap.classList.add('active');
+    setTrackBtnState('active');
+    showHint('Pinch your thumb and index finger together to paint');
+    requestAnimationFrame(trackLoop);
+  } catch (err) {
+    stopHandTracking();
+    const reason = err && err.message === 'timeout'
+      ? "Hand tracking couldn't load in this preview"
+      : "Camera unavailable";
+    showHint(`${reason} — drawing with your mouse or finger works great too`);
+    setTrackBtnState('idle');
+  }
+}
+
+function stopHandTracking() {
+  handTrackingActive = false;
+  handLandmarker = null;
+  if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
+  camWrap.classList.remove('active');
+  handDot.style.display = 'none';
+  setCursor(0, 0, false, false);
+  setTrackBtnState('idle');
+}
+
+trackBtn.addEventListener('click', () => {
+  if (handTrackingActive) { stopHandTracking(); showHint('Tracking stopped — click and drag to keep painting'); }
+  else startHandTracking();
+});
+
+function trackLoop() {
+  if (!handTrackingActive) return;
+  requestAnimationFrame(trackLoop);
+  if (!handLandmarker || video.readyState < 2) return;
+
+  const result = handLandmarker.detectForVideo(video, performance.now());
+
+  if (result.landmarks && result.landmarks.length > 0) {
+    const lm = result.landmarks[0];
+    const indexTip = lm[8];
+    const thumbTip = lm[4];
+
+    const rawX = (1 - indexTip.x) * artCanvas.width;
+    const rawY = indexTip.y * artCanvas.height;
+
+    if (smoothedX === null) { smoothedX = rawX; smoothedY = rawY; }
+    smoothedX += (rawX - smoothedX) * SMOOTHING;
+    smoothedY += (rawY - smoothedY) * SMOOTHING;
+
+    const pinchDist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+    const isPinching = pinchDist < 0.06;
+
+    if (isPinching) {
+      if (wasPinching && lastHandPos) drawLineOfPuffs(lastHandPos.x, lastHandPos.y, smoothedX, smoothedY);
+      else stampCloud(smoothedX, smoothedY);
+      dismissHint();
+    }
+    wasPinching = isPinching;
+    lastHandPos = { x: smoothedX, y: smoothedY };
+    setCursor(smoothedX, smoothedY, true, isPinching);
+
+    handDot.style.display = 'block';
+    handDot.style.left = (indexTip.x * 100) + '%';
+    handDot.style.top = (indexTip.y * 100) + '%';
+  } else {
+    wasPinching = false;
+    lastHandPos = null;
+    handDot.style.display = 'none';
+    setCursor(0, 0, false, false);
+  }
+}
+</script>
