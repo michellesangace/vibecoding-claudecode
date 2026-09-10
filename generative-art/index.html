@@ -258,7 +258,7 @@
       <button id="pause">Pause</button>
     </div>
 
-    <p class="hint">Drag sliders to shape the pattern live. Press “≡” to hide this panel for a clean view.</p>
+    <p class="hint">Drag sliders to shape the pattern live. Click the canvas for a spark burst. Press “≡” to hide this panel for a clean view.</p>
     <p class="hint"><a href="about.html" style="color: var(--accent);">About this tool →</a></p>
   </div>
 </div>
@@ -317,9 +317,47 @@
 
   // ---------- state ----------
   let particles = [];
+  let sparks = [];
   let t = 0;
   let paused = false;
   let seedOffset = Math.random() * 1000;
+
+  // click anywhere on the canvas to spawn a burst of sparks
+  canvas.addEventListener("click", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const count = 24;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.3;
+      const speed = 2 + Math.random() * 4;
+      sparks.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 40 + Math.random() * 20,
+        maxLife: 60,
+        hueJitter: (Math.random() - 0.5) * 2,
+      });
+    }
+  });
+
+  function drawSparks() {
+    sparks = sparks.filter((s) => s.life > 0);
+    sparks.forEach((s) => {
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vx *= 0.96;
+      s.vy *= 0.96;
+      s.life -= 1;
+      const { hue, sat, light } = colorAt(s.hueJitter);
+      const alpha = Math.max(0, s.life / s.maxLife);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 2.5 * alpha, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${hue}, ${sat}%, ${light}%, ${alpha})`;
+      ctx.fill();
+    });
+  }
 
   function initParticles() {
     const n = Math.floor(get("complexity"));
@@ -515,6 +553,8 @@
       else if (pattern === "orbit") drawOrbit(dt);
       else if (pattern === "web") drawWeb(dt);
       else if (pattern === "bloom") drawBloom(dt);
+
+      drawSparks();
     }
     requestAnimationFrame(frame);
   }
