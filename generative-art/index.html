@@ -12,7 +12,7 @@
     --panel-border: #24272f;
     --text: #e8e8ec;
     --muted: #8b8d98;
-    --accent: #7c9eff;
+    --accent: #ff7a59;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -193,7 +193,7 @@
       <label>Pattern <span></span></label>
       <select id="pattern">
         <option value="flow">Flow field</option>
-        <option value="orbit">Orbit rings</option>
+        <option value="orbit" selected>Orbit rings</option>
         <option value="web">Web / lines</option>
         <option value="bloom">Bloom petals</option>
       </select>
@@ -333,8 +333,15 @@
     }
   }
 
+  function bgGradient() {
+    const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
+    g.addColorStop(0, "#12141c");
+    g.addColorStop(1, "#05060a");
+    return g;
+  }
+
   function clearCanvas() {
-    ctx.fillStyle = "#05060a";
+    ctx.fillStyle = bgGradient();
     ctx.fillRect(0, 0, W, H);
   }
 
