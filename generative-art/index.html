@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow — Generative Art</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="canvas"></canvas>
+
+  <button id="toggle" title="Show controls">≡</button>
+
+  <div id="panel">
+    <h1>Flow</h1>
+    <p class="sub">Interactive generative art</p>
+
+    <div class="row">
+      <label>Pattern <span></span></label>
+      <select id="pattern">
+        <option value="flow">Flow field</option>
+        <option value="orbit" selected>Orbit rings</option>
+        <option value="web">Web / lines</option>
+        <option value="bloom">Bloom petals</option>
+      </select>
+    </div>
+
+    <hr>
+
+    <div class="row">
+      <label>Complexity <span class="val" id="val-complexity"></span></label>
+      <input type="range" id="complexity" min="20" max="600" step="5" value="220">
+    </div>
+    <div class="row">
+      <label>Scale <span class="val" id="val-scale"></span></label>
+      <input type="range" id="scale" min="1" max="100" step="1" value="35">
+    </div>
+    <div class="row">
+      <label>Chaos <span class="val" id="val-chaos"></span></label>
+      <input type="range" id="chaos" min="0" max="100" step="1" value="30">
+    </div>
+    <div class="row">
+      <label>Speed <span class="val" id="val-speed"></span></label>
+      <input type="range" id="speed" min="0" max="100" step="1" value="35">
+    </div>
+    <div class="row">
+      <label>Symmetry <span class="val" id="val-symmetry"></span></label>
+      <input type="range" id="symmetry" min="1" max="12" step="1" value="1">
+    </div>
+    <div class="row">
+      <label>Line weight <span class="val" id="val-weight"></span></label>
+      <input type="range" id="weight" min="1" max="60" step="1" value="12">
+    </div>
+    <div class="row">
+      <label>Trail fade <span class="val" id="val-fade"></span></label>
+      <input type="range" id="fade" min="1" max="100" step="1" value="8">
+    </div>
+
+    <hr>
+
+    <div class="row">
+      <label>Hue <span class="val" id="val-hue"></span></label>
+      <input type="range" id="hue" min="0" max="360" step="1" value="230">
+    </div>
+    <div class="row">
+      <label>Hue spread <span class="val" id="val-huespread"></span></label>
+      <input type="range" id="huespread" min="0" max="180" step="1" value="60">
+    </div>
+    <div class="row">
+      <label>Saturation <span class="val" id="val-sat"></span></label>
+      <input type="range" id="sat" min="0" max="100" step="1" value="75">
+    </div>
+    <div class="row">
+      <label>Brightness <span class="val" id="val-light"></span></label>
+      <input type="range" id="light" min="10" max="90" step="1" value="60">
+    </div>
+
+    <div class="btns">
+      <button id="randomize" class="primary">Randomize</button>
+      <button id="clear">Clear</button>
+    </div>
+    <div class="btns">
+      <button id="save">Save PNG</button>
+      <button id="pause">Pause</button>
+    </div>
+
+    <p class="hint">Drag sliders to shape the pattern live. Click the canvas for a spark burst. Press “≡” to hide this panel for a clean view.</p>
+    <p class="hint"><a href="about.html" style="color: var(--accent);">About this tool →</a></p>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
