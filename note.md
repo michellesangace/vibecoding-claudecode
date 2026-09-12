@@ -6,7 +6,6 @@ Commands used while setting up `my-electron-app`, in order, with what each does.
 
 | Command | What it does |
 |---|---|
-| `node -v && npm -v` | Prints installed Node.js and npm versions |
 | `brew --version` | Checks if Homebrew is installed |
 | `/bin/bash -c "$(curl -fsSL .../install.sh)"` | Official Homebrew installer script (Node was ultimately installed manually via nodejs.org instead) |
 
@@ -29,7 +28,6 @@ Commands used while setting up `my-electron-app`, in order, with what each does.
 | `ls -la node_modules/electron/dist/Electron.app/Contents/MacOS/` | Verifies the Electron binary exists on disk |
 | `echo $ELECTRON_RUN_AS_NODE` | Checks whether this env var is set (forces Electron to run as plain Node, breaking the GUI launch — a known VS Code integrated terminal quirk since VS Code itself is Electron-based) |
 | `node_modules/.bin/electron --version` | Checks the Electron binary's version directly |
-| `grep -n "ELECTRON" ~/.zshrc ...` | Searches shell config files for that env var being set globally |
 | `unset ELECTRON_RUN_AS_NODE && electron .` | Fix baked into the `"start"` script so it always unsets the var first |
 
 ## Git basics
@@ -44,6 +42,7 @@ Commands used while setting up `my-electron-app`, in order, with what each does.
 | `git log` | Shows full commit history (author, date, message) |
 | `git log --oneline --all --graph` | Compact, visual view of history including branches |
 | `git diff <file>` | Shows exact line-by-line changes in a file since the last commit |
+| `git show <commit-hash>` | Shows exactly what changed in one specific commit — every file touched and the line-by-line diff |
 
 ## Connecting to GitHub
 
@@ -76,7 +75,6 @@ Note: only affects **future** commits — past ones keep whatever identity was a
 
 | Command | What it does |
 |---|---|
-| `git sparse-checkout init --cone` | Turns on sparse-checkout mode for the repo |
 | `git sparse-checkout set my-electron-app` | Only checks out `my-electron-app/` locally — other tracked folders (`cloud-drawing/`, `generative-art/`) stay fully in the repo/GitHub but disappear from the local folder |
 | `git sparse-checkout disable` | Reverts to showing all folders locally again |
 
