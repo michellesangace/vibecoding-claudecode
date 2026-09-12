@@ -17,6 +17,7 @@ Commands used while setting up `my-electron-app`, in order, with what each does.
 | `cd my-electron-app` | Moves into that folder |
 | `npm init -y` | Generates a default `package.json` without prompts |
 | `npm install electron --save-dev` | Installs Electron as a dev dependency into `node_modules/` |
+| `touch main.js index.html` | Creates empty files, ready to open and edit in an editor |
 
 ## Debugging the Electron launch
 
