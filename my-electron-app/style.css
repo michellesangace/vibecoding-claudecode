@@ -8,7 +8,7 @@ body {
   width: 100vw;
   height: 100vh;
 
-  background: white;
+  background: rgb(174, 33, 33);
   user-select: none;
   -webkit-app-region: drag;
 }
