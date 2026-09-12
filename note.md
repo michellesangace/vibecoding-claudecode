@@ -19,6 +19,8 @@ Commands used while setting up `my-electron-app`, in order, with what each does.
 | `npm install electron --save-dev` | Installs Electron as a dev dependency into `node_modules/` |
 | `touch main.js index.html` | Creates empty files, ready to open and edit in an editor |
 
+Note: `npm install electron --save-dev` only affects the current folder/project — it installs into that folder's own `node_modules/` and records the dependency in that folder's own `package.json`. A separate Electron project in a separate folder needs its own `npm install electron --save-dev` run inside it.
+
 ## Debugging the Electron launch
 
 | Command | What it does |
