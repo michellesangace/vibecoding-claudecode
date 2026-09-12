@@ -22,8 +22,8 @@ Commands used while setting up `my-electron-app`, in order, with what each does.
 Note: `npm install electron --save-dev` only affects the current folder/project — it installs into that folder's own `node_modules/` and records the dependency in that folder's own `package.json`. A separate Electron project in a separate folder needs its own `npm install electron --save-dev` run inside it.
 
 Note: this project's `package.json` does not list `electron` under `devDependencies` (removed on purpose). The app still runs because `node_modules/electron` already exists on disk from a previous install — `npm run start` uses that directly, it doesn't check `package.json` for it. This only keeps working as long as:
-- `node_modules/` is never deleted
-- this repo is never cloned fresh elsewhere and expected to work immediately (a fresh clone has no `node_modules/`, and `npm install` would have nothing to fetch without the dependency listed)
+never delete `node_modules/`
+this repo is never cloned fresh elsewhere and expected to work immediately (a fresh clone has no `node_modules/`, and `npm install` would have nothing to fetch without the dependency listed)
 
 ## Debugging the Electron launch
 
@@ -76,7 +76,7 @@ Note: only affects **future** commits — past ones keep whatever identity was a
 |---|---|
 | `git mv <file> <folder>/` | Moves/renames a tracked file, preserving git history as a rename |
 | `mv <folder> <destination>` | Plain filesystem move (used for untracked things like `node_modules/`) |
-| `git checkout HEAD -- <path>` | Restores a file/folder's working-tree copy to match the last commit (undo local deletion without touching history) |
+
 
 ## Hiding folders locally without removing them from GitHub
 
