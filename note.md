@@ -95,3 +95,27 @@ vs code/                  (local folder — sparse-checkout active)
 ```
 
 GitHub repo: https://github.com/michellesangace/vibecoding-claudecode
+
+## Understanding script.js (the calendar code)
+
+- `function updateCalendar() { ... }` defines a reusable block of instructions — nothing runs yet. `updateCalendar()` (no `function` keyword, no body) is the separate line that actually calls/runs it.
+- Names like `updateCalendar`, `now`, `day`, `month`, `monthNames` are all made up by whoever wrote the code — you could rename any of them freely. `Date`, `new`, `.getDate()`, `.getMonth()`, `document`, `.getElementById()`, `.textContent`, `function`, `const` are all built-in JavaScript/browser features with fixed spelling — get those wrong and it breaks.
+- `new Date()` grabs a snapshot of the current date/time.
+- `.getDate()` returns the day-of-month ready to use (e.g. `13`).
+- `.getMonth()` returns a number 0-11 (January = `0`), not a name — that's why the code needs `monthNames[now.getMonth()]` to translate that number into an actual readable month name.
+- `document` represents the live, loaded HTML page in memory. `document.getElementById('day')` reaches into `index.html` and grabs the exact element with `id="day"`, so `.textContent = day` can insert the real value into it.
+- Bracket cheat sheet: `()` = calling a function / holding its inputs, `{}` = wrapping a block of code, `[]` = arrays and picking an item out of one by position.
+- `const` = a variable that's set once and never reassigned — that's every variable in this script.
+
+## CSS selectors: class vs id
+
+- In CSS, `.` targets a class and `#` targets an id — `.title { }` matches `class="title"` in HTML, `#day { }` matches `id="day"`.
+- The real deciding factor isn't style preference — it's whether JavaScript needs to grab that exact element. `getElementById()` only works with an `id`, never a `class`, so `#day`/`#month` had to be ids because `script.js` calls `document.getElementById('day')` and `document.getElementById('month')`.
+- `.title` stayed a class because nothing in `script.js` ever references it — it exists purely for CSS to style, and styling alone doesn't require an `id`.
+- Get the symbol wrong (e.g. write `.day` when the HTML has `id="day"`) and the rule just silently fails to match — no error, the style just never applies.
+
+## Saving in VS Code
+
+- `Cmd+S` / `File > Save` only saves the currently active tab — switching tabs first and saving does not save the tab you left.
+- Tell: an unsaved tab shows a dot (●) instead of an "x" on its close button.
+- Safer habit given how often this tripped things up: use `File > Save All` (`Cmd+Option+S`) to save every open tab at once, rather than relying on saving one-by-one.
