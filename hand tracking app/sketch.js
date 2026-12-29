@@ -1,5 +1,6 @@
 // STEP 1: show the webcam with dots on both hands.
 // STEP 2: notice when the thumb touches a finger (a pinch).
+// STEP 3: play a note for each pinch (the sound code is in sound.js).
 
 // ---------- Settings you can change ----------
 const VIDEO_WIDTH = 640;
@@ -42,6 +43,13 @@ function setup() {
   video.hide(); // hide the original video, because we draw our own copy
 
   loadHandTracker();
+
+  // When the Start button is clicked, turn on the sound and hide the button
+  const startButton = select("#start");
+  startButton.mouseClicked(async () => {
+    await startSound();
+    startButton.style("visibility", "hidden");
+  });
 }
 
 // "async" and "await" mean: this takes a while, so wait for each line
@@ -86,10 +94,24 @@ function draw() {
 
   // result.landmarks is a list of hands: it can hold 0, 1 or 2 of them.
   // Each hand is checked on its own, so both can pinch at the same time.
-  for (const hand of result.landmarks) {
+  const pinches = { Left: null, Right: null };
+
+  for (let i = 0; i < result.landmarks.length; i++) {
+    const hand = result.landmarks[i];
+    const side = result.handedness[i][0].categoryName; // "Left" or "Right"
+
     const pinchedFinger = findPinch(hand);
     drawDots(hand, pinchedFinger);
+
+    if (pinchedFinger !== null) {
+      pinches[side] = pinchedFinger;
+    }
   }
+
+  // Tell sound.js what each hand is doing. A hand that isn't pinching, or
+  // isn't in the picture, is still null here, so its note stops.
+  updateNote("Left", pinches.Left);
+  updateNote("Right", pinches.Right);
 }
 
 function drawMirroredVideo() {
