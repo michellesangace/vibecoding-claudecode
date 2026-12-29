@@ -1,6 +1,7 @@
 // STEP 1: show the webcam with dots on both hands.
 // STEP 2: notice when the thumb touches a finger (a pinch).
 // STEP 3: play a note for each pinch (the sound code is in sound.js).
+// STEP 4: grow a flower with each note (the flower code is in flowers.js).
 
 // ---------- Settings you can change ----------
 const VIDEO_WIDTH = 640;
@@ -49,12 +50,15 @@ function setup() {
   button.mouseClicked(async () => {
     if (soundIsOn) {
       stopSound();
+      stopGrowing();
       button.html("Start");
     } else {
       await startSound();
       button.html("Stop");
     }
   });
+
+  select("#clear").mouseClicked(clearFlowers);
 }
 
 // "async" and "await" mean: this takes a while, so wait for each line
@@ -88,6 +92,7 @@ function draw() {
   }
 
   drawMirroredVideo();
+  drawFlowers(); // before the next line, so the field stays after Stop
 
   // Not started, or stopped: show only the webcam, with no hand tracking
   if (!soundIsOn) return;
@@ -116,10 +121,13 @@ function draw() {
     }
   }
 
-  // Tell sound.js what each hand is doing. A hand that isn't pinching, or
-  // isn't in the picture, is still null here, so its note stops.
-  updateNote("Left", pinches.Left);
-  updateNote("Right", pinches.Right);
+  // Tell the notes and flowers what each hand is doing. A hand that isn't
+  // pinching, or isn't in the picture, is still null here, so its note stops
+  // and its flower stops growing.
+  for (const side of ["Left", "Right"]) {
+    updateNote(side, pinches[side]);
+    updateFlower(side, pinches[side]);
+  }
 }
 
 function drawMirroredVideo() {
@@ -203,3 +211,12 @@ function showMessage(words) {
   textSize(16);
   text(words, width / 2, height - 20);
 }
+
+// draw() pauses when you switch to another tab, so it can't stop the notes
+// and flowers. This stops them instead.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    stopAllNotes();
+    stopGrowing();
+  }
+});

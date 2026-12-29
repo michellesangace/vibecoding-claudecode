@@ -68,9 +68,3 @@ function updateNote(side, finger) {
 
   playing[side] = note; // remember it for the next picture
 }
-
-// draw() pauses when you switch to another tab, so it can't stop the notes.
-// This stops them instead.
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stopAllNotes();
-});
