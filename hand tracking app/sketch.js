@@ -44,11 +44,16 @@ function setup() {
 
   loadHandTracker();
 
-  // When the Start button is clicked, turn on the sound and hide the button
-  const startButton = select("#start");
-  startButton.mouseClicked(async () => {
-    await startSound();
-    startButton.style("visibility", "hidden");
+  // One button does both jobs: Start when we're stopped, Stop when we're on
+  const button = select("#start-stop");
+  button.mouseClicked(async () => {
+    if (soundIsOn) {
+      stopSound();
+      button.html("Start");
+    } else {
+      await startSound();
+      button.html("Stop");
+    }
   });
 }
 
@@ -83,6 +88,9 @@ function draw() {
   }
 
   drawMirroredVideo();
+
+  // Not started, or stopped: show only the webcam, with no hand tracking
+  if (!soundIsOn) return;
 
   if (!handTracker) {
     showMessage(message);

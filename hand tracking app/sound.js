@@ -17,9 +17,24 @@ const playing = { Left: null, Right: null }; // the note each hand plays now
 // Browsers only allow sound after a click, so the Start button runs this.
 async function startSound() {
   await Tone.start();
-  synths.Left = makeSynth();
-  synths.Right = makeSynth();
+
+  // Make the instruments the first time only, then keep using them
+  if (!synths.Left) {
+    synths.Left = makeSynth();
+    synths.Right = makeSynth();
+  }
   soundIsOn = true;
+}
+
+// The Stop button runs this.
+function stopSound() {
+  stopAllNotes();
+  soundIsOn = false;
+}
+
+function stopAllNotes() {
+  updateNote("Left", null);
+  updateNote("Right", null);
 }
 
 function makeSynth() {
@@ -57,8 +72,5 @@ function updateNote(side, finger) {
 // draw() pauses when you switch to another tab, so it can't stop the notes.
 // This stops them instead.
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    updateNote("Left", null);
-    updateNote("Right", null);
-  }
+  if (document.hidden) stopAllNotes();
 });
